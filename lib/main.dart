@@ -5,7 +5,6 @@ import 'package:wisata_candi/screens/search_screen.dart';
 import 'package:wisata_candi/screens/singup_screen.dart';
 
 import 'screens/profile_screen.dart';
-import 'screens/signin_screen.dart';
 
 void main() {
   runApp(const MainApp());
