@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
@@ -25,6 +25,14 @@ class _SignInScreenState extends State<SignInScreen> {
     final encryptedPassword = sharedPreferences.getString('password') ?? '';
     final keyString = sharedPreferences.getString('key') ?? '';
     final ivString = sharedPreferences.getString('iv') ?? '';
+
+    // Belum ada akun (atau data dikosongkan saat sign out)
+    if (encryptedUsername.isEmpty ||
+        encryptedPassword.isEmpty ||
+        keyString.isEmpty ||
+        ivString.isEmpty) {
+      return {};
+    }
 
     final encrypt.Key key = encrypt.Key.fromBase64(keyString);
     final iv = encrypt.IV.fromBase64(ivString);
@@ -53,8 +61,10 @@ class _SignInScreenState extends State<SignInScreen> {
           final decryptedUsername = data['username'];
           final decryptedPassword = data['password'];
           if (username == decryptedUsername && password == decryptedPassword) {
-            _errorText = '';
-            _isSignedIn = true;
+            setState(() {
+              _errorText = '';
+              _isSignedIn = true;
+            });
             prefs.setBool('isSignedIn', true);
             // Pemanggilan untuk menghapus semua halaman dalam tumpukan navigasi
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -67,17 +77,35 @@ class _SignInScreenState extends State<SignInScreen> {
             print('Sign in succeeded');
           } else {
             print('Username or password is incorrect');
+            setState(() {
+              _errorText = 'Nama pengguna atau kata sandi salah';
+            });
           }
         } else {
           print('No stored credentials found');
+          setState(() {
+            _errorText = 'Akun tidak ditemukan, silakan Sign Up dahulu';
+          });
         }
       } else {
         print('Username and password cannot be empty');
-        // Tambahkan pesan untuk kasus ketika username atau password kosong
+        setState(() {
+          _errorText = 'Nama pengguna dan kata sandi tidak boleh kosong';
+        });
       }
     } catch (e) {
       print('An error occurred: $e');
+      setState(() {
+        _errorText = 'Terjadi kesalahan, silakan coba lagi';
+      });
     }
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -89,30 +117,28 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
       // TODO: 3. Pasang body
       body: Center(
-          child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Form(
-            child: Column(
-              // TODO: 4. Atur mainAxisAlignment dan crossAxisAlignment
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // TODO: 5. Pasang TextFormField Nama Pengguna
-                TextFormField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: "Nama Pengguna",
-                    border: OutlineInputBorder(),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Form(
+              child: Column(
+                // TODO: 4. Atur mainAxisAlignment dan crossAxisAlignment
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // TODO: 5. Pasang TextFormField Nama Pengguna
+                  TextFormField(
+                    controller: _usernameController,
+                    decoration: const InputDecoration(
+                      labelText: "Nama Pengguna",
+                      border: OutlineInputBorder(),
+                    ),
                   ),
-                ),
-                // TODO: 6. Pasang TextFormField Kata Sandi
-                const SizedBox(
-                  height: 20,
-                ),
-                TextFormField(
-                  controller: _passwordController,
-                  decoration: InputDecoration(
+                  // TODO: 6. Pasang TextFormField Kata Sandi
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: _passwordController,
+                    decoration: InputDecoration(
                       labelText: "Kata Sandi",
                       errorText: _errorText.isNotEmpty ? _errorText : null,
                       border: const OutlineInputBorder(),
@@ -125,54 +151,49 @@ class _SignInScreenState extends State<SignInScreen> {
                         icon: Icon(_obscurePassword
                             ? Icons.visibility_off
                             : Icons.visibility),
-                      )),
-                  obscureText: _obscurePassword,
-                ),
-                // TODO: 7. Pasang ElevatedButton Sign In
-                const SizedBox(
-                  height: 20,
-                ),
-                ElevatedButton(
+                      ),
+                    ),
+                    obscureText: _obscurePassword,
+                  ),
+                  // TODO: 7. Pasang ElevatedButton Sign In
+                  const SizedBox(height: 20),
+                  ElevatedButton(
                     onPressed: () {
                       _signIn();
                     },
-                    child: const Text("Sign In")),
-                // TODO: 8. Pasang TextButton Sign Up
-                const SizedBox(
-                  height: 10,
-                ),
-                // TextButton(
-                //     onPressed: () {
-                //       Navigator.pushNamed(context, '/signup');
-                //     },
-                //     child: Text('Belum punya akun? Daftar di sini.')
-                // ),
-                RichText(
+                    child: const Text("Sign In"),
+                  ),
+                  // TODO: 8. Pasang TextButton Sign Up
+                  const SizedBox(height: 10),
+                  RichText(
                     text: TextSpan(
-                        text: 'Belum punya akun? ',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Colors.deepPurple,
-                        ),
-                        children: [
-                      TextSpan(
-                        text: 'Daftar di sini.',
-                        style: const TextStyle(
-                          color: Colors.blue,
-                          decoration: TextDecoration.underline,
-                          fontSize: 16,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () {
-                            Navigator.pushNamed(context, '/signup');
-                          },
+                      text: 'Belum punya akun? ',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.deepPurple,
                       ),
-                    ]))
-              ],
+                      children: [
+                        TextSpan(
+                          text: 'Daftar di sini.',
+                          style: const TextStyle(
+                            color: Colors.blue,
+                            decoration: TextDecoration.underline,
+                            fontSize: 16,
+                          ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () {
+                              Navigator.pushNamed(context, '/signup');
+                            },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      )),
+      ),
     );
   }
 }

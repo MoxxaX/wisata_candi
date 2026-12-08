@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:wisata_candi/screens/favorite_screen.dart';
 import 'package:wisata_candi/screens/home_screen.dart';
 import 'package:wisata_candi/screens/search_screen.dart';
-import 'package:wisata_candi/screens/singup_screen.dart';
+import 'package:wisata_candi/screens/sign_up_screen.dart';
 
 import 'screens/profile_screen.dart';
+import 'screens/sign_in_screen.dart';
 
 void main() {
   runApp(const MainApp());
@@ -21,7 +22,13 @@ class MainApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: SignUpScreen()
+      home: MainScreen(),
+      initialRoute: '/',
+      routes: {
+        '/homescreen': (context) => const HomeScreen(),
+        '/signin': (context) => SignInScreen(),
+        '/signup': (context) => SignUpScreen(),
+      },
     );
   }
 }
